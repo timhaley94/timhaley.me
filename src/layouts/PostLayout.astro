@@ -1,0 +1,57 @@
+---
+// One blog post in the main column, with the list of all posts in the sidebar.
+import { render } from 'astro:content';
+import Base from './Base.astro';
+import katexCss from '../styles/katex.css?url';
+import { formatDate, postUrl, type Post } from '../lib/posts';
+
+interface Props {
+  post: Post;
+  posts: Post[];
+}
+
+const { post, posts } = Astro.props;
+const { Content, remarkPluginFrontmatter } = await render(post);
+const current = postUrl(post);
+const index = posts.findIndex((p) => p.id === post.id);
+const newer = posts[index - 1];
+const older = posts[index + 1];
+---
+
+<Base title={post.data.title} description={post.data.description} canonical={current}>
+  {remarkPluginFrontmatter.hasMath && <link slot="head" rel="stylesheet" href={katexCss} />}
+  <div class="layout">
+    <main>
+      <article>
+        <h1>{post.data.title}</h1>
+        <p class="post-meta">
+          <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
+          {post.data.draft && <> · <mark>draft</mark></>}
+        </p>
+        <Content />
+      </article>
+      <nav class="pager" aria-label="More posts">
+        <span>{older && <a href={postUrl(older)}>&larr; {older.data.title}</a>}</span>
+        <span>{newer && <a href={postUrl(newer)}>{newer.data.title} &rarr;</a>}</span>
+      </nav>
+    </main>
+
+    <aside>
+      <nav aria-label="Posts">
+        <h2>Posts</h2>
+        <ol>
+          {
+            posts.map((p) => (
+              <li>
+                <a href={postUrl(p)} aria-current={postUrl(p) === current ? 'page' : undefined}>
+                  {p.data.title}
+                </a>
+                <time datetime={p.data.date.toISOString()}>{formatDate(p.data.date)}</time>
+              </li>
+            ))
+          }
+        </ol>
+      </nav>
+    </aside>
+  </div>
+</Base>

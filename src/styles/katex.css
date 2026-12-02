@@ -1,0 +1,2 @@
+/* KaTeX's stylesheet + fonts. Loaded only on posts that contain math. */
+@import 'katex/dist/katex.min.css';

@@ -1,28 +1,101 @@
 ---
+// The HTML shell shared by every page: <head>, theme, light/dark toggle, footer.
+import { site } from '../site.config';
+import themeCss from '../styles/theme.css?url';
+import layoutCss from '../styles/layout.css?url';
+
 interface Props {
   title?: string;
   description?: string;
+  /** Override the canonical URL (e.g. the home page points at the latest post). */
+  canonical?: string;
 }
 
-const { title = 'Tim Haley', description = "Tim Haley's corner of the interwebs." } = Astro.props;
+const { title, description = site.description, canonical } = Astro.props;
+const pageTitle = title ? `${title} · ${site.title}` : site.title;
+const canonicalUrl = new URL(canonical ?? Astro.url.pathname, Astro.site);
+const year = new Date().getFullYear();
 ---
+
 <!doctype html>
-<html lang="en">
+<!--
+  Light/dark: LaTeX.css switches on a class.
+    latex-dark-auto → follow the OS setting (the default)
+    latex-dark      → always dark
+    (no class)      → always light
+  The toggle button overrides the OS setting and remembers the choice in localStorage.
+-->
+<html lang="en" class="latex-dark-auto">
   <head>
-    <meta charset="UTF-8" />
+    <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
     <meta name="description" content={description} />
-    <link rel="icon" type="image/png" href="/favicon.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;700&family=Lora:ital,wght@0,400;1,400&display=swap" rel="stylesheet" />
-    <title>{title}</title>
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" href="/favicon.png" />
+    <link rel="alternate" type="application/rss+xml" title={site.title} href="/rss.xml" />
+    <meta property="og:title" content={title ?? site.title} />
+    <meta property="og:description" content={description} />
+    <script is:inline>
+      // Apply a saved light/dark choice before the page paints, so it doesn't flash.
+      (function () {
+        var saved = localStorage.getItem('color-scheme');
+        if (saved !== 'light' && saved !== 'dark') return;
+        var root = document.documentElement;
+        root.classList.remove('latex-dark-auto');
+        if (saved === 'dark') root.classList.add('latex-dark');
+      })();
+    </script>
+    <link rel="stylesheet" href={themeCss} />
+    <link rel="stylesheet" href={layoutCss} />
+    <slot name="head" />
   </head>
   <body>
+    <button id="color-scheme-toggle" type="button" hidden></button>
+
     <slot />
+
+    <footer>
+      <p>
+        &copy; {year} {site.author} · <a href="/rss.xml">RSS</a>
+      </p>
+    </footer>
+
+    <script is:inline>
+      (function () {
+        var root = document.documentElement;
+        var button = document.getElementById('color-scheme-toggle');
+        var osDark = window.matchMedia('(prefers-color-scheme: dark)');
+
+        function isDark() {
+          return root.classList.contains('latex-dark') || (root.classList.contains('latex-dark-auto') && osDark.matches);
+        }
+
+        function render() {
+          var dark = isDark();
+          button.textContent = dark ? '☀︎' : '☾︎'; // ☀ / ☾
+          button.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+          button.setAttribute('aria-label', button.title);
+        }
+
+        button.addEventListener('click', function () {
+          var next = isDark() ? 'light' : 'dark';
+          root.classList.remove('latex-dark', 'latex-dark-auto');
+          if ((next === 'dark') === osDark.matches) {
+            // Back in line with the OS setting: forget the override and follow the OS again.
+            localStorage.removeItem('color-scheme');
+            root.classList.add('latex-dark-auto');
+          } else {
+            localStorage.setItem('color-scheme', next);
+            if (next === 'dark') root.classList.add('latex-dark');
+          }
+          render();
+        });
+
+        osDark.addEventListener('change', render);
+        button.hidden = false;
+        render();
+      })();
+    </script>
   </body>
 </html>
-
-<style is:global>
-  @import '../styles/global.css';
-</style>

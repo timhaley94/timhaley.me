@@ -1,0 +1,32 @@
+---
+// The local editor. Only served by `astro dev` (see astro.config.mjs).
+import { site } from '../site.config';
+import themeCss from '../styles/theme.css?url';
+import layoutCss from '../styles/layout.css?url';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Editor · {site.title}</title>
+    <script is:inline>
+      window.CMS_MANUAL_INIT = true;
+    </script>
+    <script is:inline src="https://unpkg.com/decap-cms@3.18.0/dist/decap-cms.js"></script>
+  </head>
+  <body data-theme-css={themeCss} data-layout-css={layoutCss}>
+    <script>
+      import { config } from './config';
+
+      const CMS = (window as any).CMS;
+      const { themeCss, layoutCss } = document.body.dataset as Record<string, string>;
+      // Style the preview pane like the site.
+      CMS.registerPreviewStyle(themeCss);
+      CMS.registerPreviewStyle(layoutCss);
+      CMS.init({ config });
+    </script>
+  </body>
+</html>
